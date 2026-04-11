@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Reportar Anomalía — ADomicilio</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #F2F4F8; min-height: 100vh; padding: 1rem; }
+  .app { max-width: 480px; margin: 0 auto; padding-bottom: 2rem; }
+
+  /* HEADER */
+  .header { text-align: center; padding: 1.5rem 1rem 1.25rem; background: #0D1F4E; border-radius: 16px; margin-bottom: 1.25rem; position: relative; }
+  .logo-svg { display: block; margin: 0 auto 0.5rem; width: 180px; height: auto; }
+  .app-sub { font-size: 12px; color: #8FA8D8; margin-top: 4px; }
+  .update-pill {
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 20px; padding: 4px 10px;
+    font-size: 10px; color: #8FA8D8; cursor: pointer;
+    font-family: monospace; display: flex; align-items: center; gap: 4px;
+  }
+  .update-pill.has-update { border-color: #F5C200; color: #F5C200; background: rgba(245,194,0,0.1); }
+
+  .accent-bar { height: 5px; border-radius: 8px; background: linear-gradient(90deg,#E8080A,#E8621A,#F5C200); margin-bottom: 1.25rem; }
+
+  /* FORM */
+  .sec-label { font-size: 11px; font-weight: 600; color: #0D1F4E; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 8px; margin-top: 1.25rem; }
+  .card { background: #fff; border: 1px solid #D0D8EE; border-radius: 14px; padding: 1.25rem; margin-bottom: 0.5rem; }
+  .field { margin-bottom: 1rem; }
+  .field:last-child { margin-bottom: 0; }
+  .field label { display: block; font-size: 13px; color: #0D1F4E; margin-bottom: 6px; font-weight: 500; }
+  .field input, .field textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid #C8D0E8; border-radius: 10px;
+    font-size: 15px; color: #1a1a2e; background: #F4F6FB; outline: none;
+    transition: border-color 0.2s; font-family: inherit;
+  }
+  .field input:focus, .field textarea:focus { border-color: #0D1F4E; background: #fff; }
+  .field textarea { resize: vertical; min-height: 90px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .cat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .cat-btn { padding: 12px 8px; border: 1.5px solid #C8D0E8; border-radius: 10px; background: #F4F6FB;
+    font-size: 13px; color: #0D1F4E; cursor: pointer; text-align: center; transition: all 0.15s; }
+  .cat-btn:hover { background: #E8ECF8; border-color: #0D1F4E; }
+  .cat-btn.active { background: #0D1F4E; border-color: #0D1F4E; color: #fff; }
+  .cat-icon { font-size: 20px; display: block; margin-bottom: 5px; }
+
+  .sev-row { display: flex; gap: 8px; }
+  .sev-btn { flex: 1; padding: 10px 6px; border-radius: 10px; border: 1.5px solid #C8D0E8;
+    background: #F4F6FB; font-size: 13px; cursor: pointer; text-align: center; transition: all 0.15s; color: #1a1a2e; }
+  .sev-btn.low.active  { background: #E1F5EE; border-color: #1D9E75; color: #085041; }
+  .sev-btn.med.active  { background: #FFF3CD; border-color: #E8A000; color: #5A3A00; }
+  .sev-btn.high.active { background: #FCEBEB; border-color: #E24B4A; color: #791F1F; }
+
+  .alert-alta { display: none; background: #FFF0E8; border: 1px solid #F0997B; border-radius: 10px;
+    padding: 10px 14px; margin-top: 10px; font-size: 13px; color: #712B13; }
+
+  .stars { display: flex; gap: 6px; margin-top: 6px; }
+  .star { font-size: 30px; cursor: pointer; color: #C8D0E8; transition: color 0.1s; }
+  .star.lit { color: #E8621A; }
+
+  .submit-btn { width: 100%; padding: 15px; background: #0D1F4E; color: #fff; border: none;
+    border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 1.25rem;
+    transition: background 0.15s; letter-spacing: 0.01em; }
+  .submit-btn:hover { background: #162A6A; }
+  .submit-btn:active { transform: scale(0.98); }
+
+  /* SYNC STATUS */
+  .sync-bar { font-size: 11px; font-family: monospace; border-radius: 8px; padding: 7px 12px;
+    margin-top: 10px; display: none; border: 1px solid; }
+
+  /* SUCCESS */
+  .success-box { display: none; background: #E1F5EE; border: 1px solid #5DCAA5; border-radius: 14px;
+    padding: 2rem; text-align: center; margin-top: 1rem; }
+  .success-icon { font-size: 48px; display: block; margin-bottom: 12px; }
+  .success-title { font-size: 20px; font-weight: 600; color: #085041; margin-bottom: 8px; }
+  .success-sub { font-size: 14px; color: #0F6E56; line-height: 1.6; }
+  .folio { font-size: 13px; color: #1D9E75; margin-top: 10px; font-weight: 600; font-family: monospace; }
+  .new-btn { margin-top: 1.25rem; padding: 12px 28px; background: #0D1F4E; color: #fff;
+    border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+
+  /* UPDATE TOAST */
+  .update-toast {
+    position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%);
+    background: #0D1F4E; border: 1px solid #F5C200; border-radius: 12px;
+    padding: 12px 18px; font-size: 12px; color: #fff; z-index: 9999;
+    display: none; text-align: center; min-width: 260px; box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+  .update-toast.show { display: block; }
+  .toast-title { font-weight: 600; color: #F5C200; margin-bottom: 4px; }
+  .toast-btns { display: flex; gap: 8px; margin-top: 10px; justify-content: center; }
+  .toast-apply { background: linear-gradient(135deg,#E8621A,#F5C200); color: #000; border: none;
+    border-radius: 6px; padding: 7px 16px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .toast-dismiss { background: transparent; color: #8FA8D8; border: 1px solid #334; border-radius: 6px;
+    padding: 7px 12px; font-size: 12px; cursor: pointer; }
+
+  .footer { text-align: center; font-size: 12px; color: #8FA8D8; margin-top: 2rem; }
+  @media (max-width: 360px) { .row { grid-template-columns: 1fr; } .cat-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <!-- ADomicilio SVG logo (inline, no external dependency) -->
+    <svg class="logo-svg" viewBox="0 0 340 80" xmlns="http://www.w3.org/2000/svg">
+      <!-- Speed stripes -->
+      <path d="M10,55 Q80,30 160,45 Q200,50 230,38" stroke="#E8080A" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M5,62 Q80,40 170,54 Q210,59 240,47" stroke="#E8621A" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M0,69 Q80,52 175,62 Q215,67 248,56" stroke="#F5C200" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <!-- Checkered accent -->
+      <rect x="0" y="62" width="7" height="7" fill="#F5C200" opacity="0.8"/>
+      <rect x="7" y="69" width="7" height="7" fill="#F5C200" opacity="0.8"/>
+      <rect x="14" y="62" width="7" height="7" fill="#F5C200" opacity="0.4"/>
+      <rect x="0" y="69" width="7" height="7" fill="#F5C200" opacity="0.4"/>
+      <!-- Logo text -->
+      <text x="28" y="48" font-family="Arial Black, sans-serif" font-weight="900" font-size="34" fill="#fff" letter-spacing="0.5">
+        <tspan fill="#fff">A</tspan><tspan fill="#E8621A">Domicilio</tspan>
+      </text>
+    </svg>
+    <div class="app-sub">Reporte de anomalías — tu opinión mejora nuestro servicio</div>
+    <div class="update-pill" id="update-pill" onclick="checkUpdate()">
+      <span id="update-icon">↻</span>
+      <span id="update-label">Verificar</span>
+    </div>
+  </div>
+
+  <div class="accent-bar"></div>
+
+  <div id="form-section">
+
+    <div class="sec-label">Tus datos</div>
+    <div class="card">
+      <div class="row">
+        <div class="field"><label>Nombre</label><input type="text" id="nombre" placeholder="Tu nombre"/></div>
+        <div class="field"><label>Teléfono</label><input type="tel" id="tel" placeholder="555 000 0000"/></div>
+      </div>
+      <div class="field"><label>Número de pedido / guía (opcional)</label><input type="text" id="pedido" placeholder="Ej. #00123 o guía de paquetería"/></div>
+    </div>
+
+    <div class="sec-label">Tipo de anomalía</div>
+    <div class="card">
+      <div class="cat-grid">
+        <div class="cat-btn active" onclick="selectCat(this,'Retraso en entrega')"><span class="cat-icon">⏱️</span>Retraso en entrega</div>
+        <div class="cat-btn" onclick="selectCat(this,'Paquete dañado')"><span class="cat-icon">📦</span>Paquete dañado</div>
+        <div class="cat-btn" onclick="selectCat(this,'Entrega incorrecta')"><span class="cat-icon">📍</span>Entrega incorrecta</div>
+        <div class="cat-btn" onclick="selectCat(this,'Trato del repartidor')"><span class="cat-icon">🧑</span>Trato del repartidor</div>
+        <div class="cat-btn" onclick="selectCat(this,'Cobro incorrecto')"><span class="cat-icon">💰</span>Cobro incorrecto</div>
+        <div class="cat-btn" onclick="selectCat(this,'Otro problema')"><span class="cat-icon">💬</span>Otro problema</div>
+      </div>
+    </div>
+
+    <div class="sec-label">Nivel de urgencia</div>
+    <div class="card">
+      <div class="sev-row">
+        <div class="sev-btn low" onclick="selectSev(this,'Baja')">🟢 Baja</div>
+        <div class="sev-btn med active" onclick="selectSev(this,'Media')">🟡 Media</div>
+        <div class="sev-btn high" onclick="selectSev(this,'Alta')">🔴 Alta</div>
+      </div>
+      <div class="alert-alta" id="alert-alta">🚨 Urgencia alta — se enviará copia al administrador por correo.</div>
+    </div>
+
+    <div class="sec-label">Calificación del servicio</div>
+    <div class="card">
+      <div style="font-size:13px;color:#0D1F4E;margin-bottom:8px;">¿Cómo calificarías tu experiencia?</div>
+      <div class="stars">
+        <span class="star" onclick="setStar(1)">★</span>
+        <span class="star" onclick="setStar(2)">★</span>
+        <span class="star" onclick="setStar(3)">★</span>
+        <span class="star lit" onclick="setStar(4)">★</span>
+        <span class="star lit" onclick="setStar(5)">★</span>
+      </div>
+    </div>
+
+    <div class="sec-label">Descripción del problema</div>
+    <div class="card">
+      <div class="field">
+        <label>Cuéntanos qué pasó</label>
+        <textarea id="descripcion" placeholder="Describe con detalle lo ocurrido para que podamos ayudarte mejor…"></textarea>
+      </div>
+      <div class="field">
+        <label>Fecha aproximada del incidente</label>
+        <input type="date" id="fecha"/>
+      </div>
+    </div>
+
+    <button class="submit-btn" onclick="enviar()">📤 Enviar reporte</button>
+    <div class="sync-bar" id="sync-bar"></div>
+
+  </div>
+
+  <div class="success-box" id="success-box">
+    <span class="success-icon">✅</span>
+    <div class="success-title">¡Reporte enviado!</div>
+    <div class="success-sub" id="success-msg"></div>
+    <div class="folio" id="folio-num"></div>
+    <button class="new-btn" onclick="nuevo()">Reportar otra anomalía</button>
+  </div>
+
+  <div class="footer">ADomicilio © 2025 — Centro de envíos · Agua Dulce, Ver.</div>
+</div>
+
+<!-- Update toast -->
+<div class="update-toast" id="update-toast">
+  <div class="toast-title">✦ Nueva versión disponible</div>
+  <div style="font-size:11px;color:#8FA8D8;">La app se actualizará. Tus datos no se pierden.</div>
+  <div class="toast-btns">
+    <button class="toast-apply" onclick="applyUpdate()">Instalar ahora</button>
+    <button class="toast-dismiss" onclick="document.getElementById('update-toast').classList.remove('show')">Después</button>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────────
+var WA      = '529232063313';
+var EMAIL   = 'albertollopez92@gmail.com';
+var SHEET_URL = 'https://script.google.com/macros/s/AKfycbzn6d6BnVdiwusuMuwOyzOfV--PesatgLqezT1ItVGlF4khUEYB8QT8orTfwdwzgdb6/exec';
+var GITHUB_RAW = 'https://raw.githubusercontent.com/albertollopez92-dev/anomalias/main/index.html';
+var VERSION_KEY = 'anomalias_version';
+
+// ── FORM STATE ────────────────────────────────────────────────
+var catSel = 'Retraso en entrega', sevSel = 'Media', starSel = 4;
+
+function selectCat(el, cat) {
+  document.querySelectorAll('.cat-btn').forEach(function(b) { b.classList.remove('active'); });
+  el.classList.add('active');
+  catSel = cat;
+}
+
+function selectSev(el, sev) {
+  document.querySelectorAll('.sev-btn').forEach(function(b) { b.classList.remove('active'); });
+  el.classList.add('active');
+  sevSel = sev;
+  document.getElementById('alert-alta').style.display = sev === 'Alta' ? 'block' : 'none';
+}
+
+function setStar(n) {
+  starSel = n;
+  document.querySelectorAll('.star').forEach(function(s, i) { s.classList.toggle('lit', i <= n - 1); });
+}
+
+// ── SYNC STATUS ───────────────────────────────────────────────
+function showSync(msg, color, border) {
+  var el = document.getElementById('sync-bar');
+  el.textContent = msg;
+  el.style.color = color;
+  el.style.borderColor = border;
+  el.style.background = color.replace(')', ', 0.08)').replace('rgb', 'rgba');
+  el.style.display = 'block';
+}
+
+// ── GOOGLE SHEETS SYNC ────────────────────────────────────────
+async function syncToSheet(data) {
+  try {
+    await fetch(SHEET_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    return true;
+  } catch(e) {
+    return false;
+  }
+}
+
+// ── ENVIAR REPORTE ────────────────────────────────────────────
+async function enviar() {
+  var nombre      = document.getElementById('nombre').value || '(sin nombre)';
+  var tel         = document.getElementById('tel').value || '(sin teléfono)';
+  var pedido      = document.getElementById('pedido').value || 'N/A';
+  var desc        = document.getElementById('descripcion').value || '(sin descripción)';
+  var fecha       = document.getElementById('fecha').value || 'No especificada';
+  var est         = '★'.repeat(starSel) + '☆'.repeat(5 - starSel);
+  var folio       = 'ADM-' + Date.now().toString().slice(-6);
+  var timestamp   = new Date().toLocaleString('es-MX');
+
+  var txt = '⚠️ *Reporte de anomalía — ADomicilio*\n\n'
+    + '👤 *Cliente:* ' + nombre + '\n📞 ' + tel + '\n📦 *Pedido:* ' + pedido + '\n\n'
+    + '🔖 *Tipo:* ' + catSel + '\n🚨 *Urgencia:* ' + sevSel + '\n⭐ *Calificación:* ' + est + '\n\n'
+    + '📅 *Fecha:* ' + fecha + '\n\n📝 *Descripción:*\n' + desc + '\n\n'
+    + '🗂️ *Folio:* ' + folio + '\n_ADomicilio — Centro de envíos · Agua Dulce, Ver._';
+
+  // WhatsApp
+  window.open('https://wa.me/' + WA + '?text=' + encodeURIComponent(txt), '_blank');
+
+  // Email for high urgency
+  if (sevSel === 'Alta') {
+    var subj = encodeURIComponent('🚨 [URGENCIA ALTA] Anomalía ADomicilio — Folio ' + folio);
+    var body = encodeURIComponent('REPORTE DE ANOMALÍA — URGENCIA ALTA\n\nFolio: ' + folio + '\nCliente: ' + nombre + '\nTeléfono: ' + tel + '\nPedido: ' + pedido + '\n\nTipo: ' + catSel + '\nUrgencia: ' + sevSel + '\nCalificación: ' + est + '\nFecha: ' + fecha + '\n\nDescripción:\n' + desc + '\n\n— ADomicilio');
+    setTimeout(function() { window.open('mailto:' + EMAIL + '?subject=' + subj + '&body=' + body, '_blank'); }, 900);
+  }
+
+  // Google Sheets sync
+  showSync('☁ Guardando en Sheets…', 'rgb(14,100,200)', 'rgb(14,100,200)');
+  var ok = await syncToSheet({
+    tipo: 'anomalia',
+    folio: folio,
+    timestamp: timestamp,
+    nombre: nombre,
+    tel: tel,
+    pedido: pedido,
+    categoria: catSel,
+    urgencia: sevSel,
+    calificacion: starSel,
+    fecha: fecha,
+    descripcion: desc
+  });
+
+  if (ok) {
+    showSync('✓ Guardado en Google Sheets', 'rgb(13,110,80)', 'rgb(13,110,80)');
+  } else {
+    showSync('⚠ Sin conexión — reporte enviado por WhatsApp', 'rgb(180,100,0)', 'rgb(180,100,0)');
+  }
+
+  // Show success
+  setTimeout(function() {
+    document.getElementById('form-section').style.display = 'none';
+    document.getElementById('success-box').style.display = 'block';
+    document.getElementById('folio-num').textContent = 'Folio: ' + folio;
+    document.getElementById('success-msg').textContent = sevSel === 'Alta'
+      ? 'Se abrió WhatsApp con el reporte y tu correo con copia al administrador. Registro guardado.'
+      : 'Se abrió WhatsApp con el reporte al equipo de ADomicilio. Registro guardado.';
+  }, 1200);
+}
+
+// ── NUEVO REPORTE ─────────────────────────────────────────────
+function nuevo() {
+  document.getElementById('form-section').style.display = 'block';
+  document.getElementById('success-box').style.display = 'none';
+  document.getElementById('sync-bar').style.display = 'none';
+  ['nombre','tel','pedido','descripcion'].forEach(function(id) { document.getElementById(id).value = ''; });
+  document.getElementById('fecha').valueAsDate = new Date();
+  selectCat(document.querySelector('.cat-btn'), 'Retraso en entrega');
+  selectSev(document.querySelectorAll('.sev-btn')[1], 'Media');
+  setStar(4);
+}
+
+// ── AUTO-UPDATE ───────────────────────────────────────────────
+var pendingUpdate = null;
+
+function getHash(html) {
+  var hash = 0, sample = html.slice(0, 2000);
+  for (var i = 0; i < sample.length; i++) {
+    hash = ((hash << 5) - hash) + sample.charCodeAt(i);
+    hash |= 0;
+  }
+  return hash.toString(36);
+}
+
+async function checkUpdate() {
+  var pill  = document.getElementById('update-pill');
+  var icon  = document.getElementById('update-icon');
+  var label = document.getElementById('update-label');
+  pill.style.opacity = '0.5';
+  label.textContent = 'Verificando…';
+  try {
+    var res = await fetch(GITHUB_RAW + '?t=' + Date.now());
+    if (!res.ok) throw new Error();
+    var remote = await res.text();
+    var remoteHash = getHash(remote);
+    var localHash  = localStorage.getItem(VERSION_KEY) || getHash(document.documentElement.outerHTML);
+    pill.style.opacity = '1';
+    if (remoteHash !== localHash) {
+      pendingUpdate = remote;
+      pill.classList.add('has-update');
+      icon.textContent = '✦';
+      label.textContent = 'Nueva versión';
+      document.getElementById('update-toast').classList.add('show');
+    } else {
+      icon.textContent = '✓';
+      label.textContent = 'Al día';
+      setTimeout(function() { icon.textContent = '↻'; label.textContent = 'Verificar'; }, 3000);
+    }
+  } catch(e) {
+    pill.style.opacity = '1';
+    icon.textContent = '✕';
+    label.textContent = 'Sin conexión';
+    setTimeout(function() { icon.textContent = '↻'; label.textContent = 'Verificar'; }, 3000);
+  }
+}
+
+function applyUpdate() {
+  if (!pendingUpdate) return;
+  localStorage.setItem(VERSION_KEY, getHash(pendingUpdate));
+  document.open();
+  document.write(pendingUpdate);
+  document.close();
+}
+
+async function silentCheck() {
+  try {
+    var res = await fetch(GITHUB_RAW + '?t=' + Date.now());
+    if (!res.ok) return;
+    var remote = await res.text();
+    var remoteHash = getHash(remote);
+    var localHash  = localStorage.getItem(VERSION_KEY) || getHash(document.documentElement.outerHTML);
+    if (remoteHash !== localHash) {
+      pendingUpdate = remote;
+      document.getElementById('update-pill').classList.add('has-update');
+      document.getElementById('update-icon').textContent = '✦';
+      document.getElementById('update-label').textContent = 'Nueva versión';
+      document.getElementById('update-toast').classList.add('show');
+    }
+  } catch(e) {}
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+document.getElementById('fecha').valueAsDate = new Date();
+setTimeout(silentCheck, 2500);
+</script>
+</body>
+</html>
